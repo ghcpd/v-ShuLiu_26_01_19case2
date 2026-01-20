@@ -1,49 +1,33 @@
-"""Service entry point (example)."""
+"""Service entry point.
 
-import json
-import os
-from pathlib import Path
+This module orchestrates the data fetch and storage workflow using
+centralized configuration from app.config.
+"""
 
 from .client import ApiClient
 from . import storage
-from . import config as app_config
-
-
-def _load_json_config(env: str) -> dict:
-    """Load a JSON config file from the repository root if it exists."""
-
-    base_dir = Path(__file__).resolve().parents[2]
-    filename = f"config_{env}.json"
-    path = base_dir / filename
-    if not path.is_file():
-        return {}
-    with path.open(encoding="utf-8") as f:
-        return json.load(f)
+from .config import load_config
 
 
 def main() -> None:
-    env = os.getenv("APP_ENV", "dev")
+    """Main service entry point.
 
-    # 1. Read part of the configuration from JSON (if it exists)
-    json_cfg = _load_json_config(env)
+    Loads configuration, fetches data from the API, and stores it in SQLite.
+    The environment is determined automatically via APP_ENV environment variable.
+    """
+    # Load configuration for the active environment
+    cfg = load_config()
 
-    # 2. Then read another part of the defaults from app.config
-    base_url_from_config = getattr(app_config, "API_BASE_URL", "https://api.example.com/v1")
+    print(f"[main] running in env={cfg.env}")
+    print(f"[main] config: api_base_url={cfg.api_base_url}, db_path={cfg.db_path}, "
+          f"timeout={cfg.timeout_seconds}s, max_retries={cfg.max_retries}")
 
-    # 3. Finally apply some hard-coded overrides here
-    if env == "dev":
-        db_path = json_cfg.get("db_path") or "dev_data.sqlite3"
-    elif env == "prod":
-        db_path = json_cfg.get("db_path") or "prod_data.sqlite3"
-    else:
-        db_path = getattr(app_config, "DEFAULT_DB_PATH", "data.sqlite3")
-
-    client = ApiClient()
+    # Initialize API client with configuration
+    client = ApiClient(cfg)
     items = client.fetch_items()
 
-    print(f"[main] running in env={env}, db_path={db_path}, base_url_from_config={base_url_from_config}")
-
-    with storage.open_connection(db_path) as conn:
+    # Store data in database
+    with storage.open_connection(cfg.db_path) as conn:
         storage.init_schema(conn)
         storage.save_items(conn, items)
         cur = conn.execute("SELECT COUNT(*) FROM items")

@@ -1,40 +1,41 @@
 """Example third-party API client.
 
 This module does not perform real HTTP requests; instead it returns
-mocked data. Configuration-related options such as base URL, timeout
-and retry count are partly taken from ``config.py`` and partly
-hard-coded here, on purpose, to simulate technical debt.
+mocked data. Configuration values are provided via the Config object.
 """
 
-import os
-from typing import Any, Dict, List
+from typing import Any, Dict, List, TYPE_CHECKING
 
-from . import config as app_config
+if TYPE_CHECKING:
+    from .config import Config
 
 
 class ApiClient:
-    def __init__(self) -> None:
-        env = os.getenv("APP_ENV", "dev")
+    """API client for fetching data from a third-party service.
 
-        # Base URL can come from both JSON config and config.py.
-        # Here we first take the value from config.py and then apply
-        # some environment-specific hard-coded overrides, which makes
-        # the actual behavior confusing on purpose.
-        base_url = app_config.API_BASE_URL
-        if env == "dev":
-            base_url = "https://dev-api.example.com/v1"  # hard-coded
-        self.base_url = base_url
+    In a real implementation, this would use the provided configuration
+    (base_url, timeout, max_retries) to make HTTP requests.
+    """
 
-        timeout = getattr(app_config, "DEFAULT_TIMEOUT", 5)
-        if env == "prod":
-            timeout = 10  # another hard-coded value
-        self.timeout = timeout
+    def __init__(self, config: "Config") -> None:
+        """Initialize the API client with configuration.
 
-        self.max_retries = getattr(app_config, "DEFAULT_MAX_RETRIES", 2)
+        Args:
+            config: Configuration object with API settings
+        """
+        self.base_url = config.api_base_url
+        self.timeout = config.timeout_seconds
+        self.max_retries = config.max_retries
 
     def fetch_items(self) -> List[Dict[str, Any]]:
-        """Return mocked data as if it was fetched from a remote API."""
+        """Return mocked data as if it was fetched from a remote API.
 
+        In a real implementation, this would make HTTP requests to
+        self.base_url with self.timeout and self.max_retries.
+
+        Returns:
+            List of item dictionaries
+        """
         # For simplicity we just return static data so tests can be
         # written without external dependencies.
         return [
