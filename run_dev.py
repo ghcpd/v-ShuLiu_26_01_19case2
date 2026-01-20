@@ -1,7 +1,14 @@
-"""Development environment entry script (legacy version).
+"""Development environment entry script.
 
-This script simply sets an environment variable and then calls ``app.main.main``.
-Part of the environment selection logic is still scattered inside the application code.
+Sets APP_ENV=dev and runs the main service.
+This is the recommended way to run the service in development mode.
+
+Usage:
+    python run_dev.py
+    
+Alternatively, set APP_ENV manually:
+    set APP_ENV=dev
+    python -m app.main
 """
 
 import os
@@ -10,5 +17,5 @@ from app.main import main
 
 
 if __name__ == "__main__":
-    os.environ.setdefault("APP_ENV", "dev")
+    os.environ["APP_ENV"] = "dev"
     main()

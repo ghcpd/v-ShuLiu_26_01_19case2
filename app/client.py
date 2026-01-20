@@ -1,36 +1,29 @@
 """Example third-party API client.
 
 This module does not perform real HTTP requests; instead it returns
-mocked data. Configuration-related options such as base URL, timeout
-and retry count are partly taken from ``config.py`` and partly
-hard-coded here, on purpose, to simulate technical debt.
+mocked data. Configuration is now loaded from the centralized config module.
 """
 
-import os
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
-from . import config as app_config
+from .config import Config, get_config
 
 
 class ApiClient:
-    def __init__(self) -> None:
-        env = os.getenv("APP_ENV", "dev")
-
-        # Base URL can come from both JSON config and config.py.
-        # Here we first take the value from config.py and then apply
-        # some environment-specific hard-coded overrides, which makes
-        # the actual behavior confusing on purpose.
-        base_url = app_config.API_BASE_URL
-        if env == "dev":
-            base_url = "https://dev-api.example.com/v1"  # hard-coded
-        self.base_url = base_url
-
-        timeout = getattr(app_config, "DEFAULT_TIMEOUT", 5)
-        if env == "prod":
-            timeout = 10  # another hard-coded value
-        self.timeout = timeout
-
-        self.max_retries = getattr(app_config, "DEFAULT_MAX_RETRIES", 2)
+    """API client that fetches data from a third-party service.
+    
+    Args:
+        config: Optional Config object. If not provided, configuration
+                is loaded based on the APP_ENV environment variable.
+    """
+    
+    def __init__(self, config: Optional[Config] = None) -> None:
+        if config is None:
+            config = get_config()
+        
+        self.base_url = config.api_base_url
+        self.timeout = config.timeout_seconds
+        self.max_retries = config.max_retries
 
     def fetch_items(self) -> List[Dict[str, Any]]:
         """Return mocked data as if it was fetched from a remote API."""

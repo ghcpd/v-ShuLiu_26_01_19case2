@@ -1,0 +1,163 @@
+Role & Objective
+You are a senior Python engineer and configuration architect. Your objective is to refactor and extend an existing small Python service so that configuration and environment management are centralized, explicit, testable, and well-documented, while strictly preserving the current business behavior in both development and production environments.
+
+Inputs & Context
+- Codebase layout (root directory referred to as TASK_ROOT/):
+  - TASK_ROOT/README.md
+  - TASK_ROOT/config_dev.json
+  - TASK_ROOT/config_prod.json
+  - TASK_ROOT/run_dev.py
+  - TASK_ROOT/run_prod.py
+  - TASK_ROOT/app/__init__.py
+  - TASK_ROOT/app/main.py
+  - TASK_ROOT/app/client.py
+  - TASK_ROOT/app/storage.py
+  - TASK_ROOT/app/config.py (may exist in some form and can be refactored)
+  - TASK_ROOT/tests/ (contains or will contain Python tests and an optional README or placeholder)
+- Current behavior:
+  - main.py selects an environment (dev or prod), uses client.py to fetch data from a third-party API, and uses storage.py to write data into a local SQLite database.
+  - The service already runs successfully in both dev and prod and must continue to do so after your changes.
+- Current configuration problems:
+  - Configuration values are scattered across config_dev.json, config_prod.json, app/config.py, and hard-coded values in main.py, client.py, and storage.py.
+  - Environment selection is fragmented across run_dev.py, run_prod.py, environment variables, and magic strings.
+  - Tests do not adequately exercise configuration loading or environment switching.
+
+Step-by-Step Instructions
+1. Analyze existing configuration and environment handling
+- Inspect config_dev.json and config_prod.json to determine the current effective configuration values for dev and prod (API base URL, database path, timeouts, retries, and any other relevant settings).
+- Inspect app/config.py, app/main.py, app/client.py, app/storage.py, run_dev.py, and run_prod.py to understand where configuration values are defined or hard-coded and how environment selection currently works.
+- Derive the effective dev and prod behaviors that must be preserved: API base URLs, SQLite DB locations, timeout and retry policies, and any other user-visible or business-relevant behavior.
+
+2. Design a centralized configuration model
+- Create or refactor app/config.py to be the single source of truth for configuration.
+- Define a clear configuration data structure (for example, using a simple class or dataclass) that includes at least:
+  - environment name (e.g., "dev", "prod")
+  - API base URL
+  - database path
+  - network timeout
+  - retry count
+  - any other configuration values currently used in main.py, client.py, or storage.py that are environment-specific or likely to change.
+- Implement a function such as load_config(env: str) -> <ConfigType> in app/config.py that:
+  - Accepts a normalized environment name (e.g., "dev", "prod").
+  - Loads configuration from a well-defined source of truth, using a clear precedence order (for example: built-in defaults → environment-specific JSON file override).
+  - Preserves the current effective values for dev and prod unless you are fixing a clearly erroneous setting.
+  - Validates required fields (e.g., non-empty API base URL, valid DB path string, positive timeout and retry values) and raises a clear, descriptive exception if configuration is invalid.
+- Implement a helper function such as select_env() -> str that encapsulates the environment-selection rule. For example:
+  - Prefer a specific environment variable (for example, APP_ENV) if set.
+  - Optionally allow an explicit environment argument when calling the main entry point.
+  - Fallback to a safe default environment (for example, "dev") if nothing else is specified.
+- Optionally implement a convenience accessor such as get_config(env: Optional[str] = None) -> <ConfigType> that internally calls select_env if env is not provided, then calls load_config and returns a validated configuration object.
+
+3. Centralize and de-duplicate configuration usage
+- Refactor app/main.py so that:
+  - It does not directly read JSON config files or rely on hard-coded environment-specific values.
+  - At startup, it uses the centralized configuration module (for example, select_env and load_config/get_config) to obtain a single configuration object.
+  - It passes only the necessary configuration values (or the entire configuration object) into the rest of the application (for example, into client.py and storage.py).
+- Refactor app/client.py so that:
+  - It no longer hard-codes API base URLs, timeouts, or retry counts.
+  - Its constructor or factory function accepts either a configuration object or the relevant settings explicitly (API base URL, timeout, retries).
+  - All environment-specific behavior comes from the centralized configuration module.
+- Refactor app/storage.py so that:
+  - It no longer hard-codes or independently derives the database path.
+  - It receives the database path (or a configuration object providing it) from the centralized configuration.
+- Remove or mark as obsolete any duplicated configuration definitions that are no longer needed once centralization is complete. If you need to keep config_dev.json and config_prod.json, ensure they are clearly integrated into the centralized configuration loading flow. If some previous configuration paths become unused, consider removing them or clearly documenting that they are deprecated.
+
+4. Normalize environment selection via entry scripts
+- Update run_dev.py so that it:
+  - Sets or ensures the environment variable used for environment selection (for example, APP_ENV="dev").
+  - Invokes the main application entry point in app/main.py.
+  - Contains a short docstring or comment explaining that it runs the service in the dev environment.
+- Update run_prod.py so that it:
+  - Sets or ensures the environment variable used for environment selection (for example, APP_ENV="prod").
+  - Invokes the main application entry point in app/main.py.
+  - Contains a short docstring or comment explaining that it runs the service in the prod environment.
+- Verify that after refactoring, running python run_dev.py and python run_prod.py still results in the same effective behaviors for dev and prod as before (same API targets, DB paths, and key settings), unless you deliberately fixed an obvious bug.
+
+5. Introduce a unified test entry script run_tests.py
+- At TASK_ROOT/run_tests.py, implement a script that:
+  - When executed as python run_tests.py from TASK_ROOT, discovers and runs all tests located under TASK_ROOT/tests/ and its subdirectories.
+  - Attempts to import pytest first:
+    - If pytest is available, use pytest to discover and run tests under TEST_ROOT = "tests" relative to TASK_ROOT.
+    - Propagate pytest’s exit code (0 for success, non-zero for failures/errors) as the script’s own process exit code.
+  - If pytest is not importable:
+    - Fall back to unittest-based discovery (for example, using unittest.defaultTestLoader.discover starting at TEST_ROOT = "tests").
+    - Run all discovered unittest tests and exit with code 0 on success and non-zero on any failure or error.
+  - Allow neutral logging output (for example, printing which framework is used), but do not rely on or require any specific printed success/failure strings.
+
+6. Add configuration-focused automated tests
+- Under TASK_ROOT/tests/, create or extend test modules to cover configuration and environment behavior. At minimum, ensure that tests:
+  - Verify environment selection logic:
+    - Test how the environment is chosen based on the environment variable (for example, APP_ENV) and any supported arguments.
+    - Confirm that dev and prod environments are correctly recognized.
+  - Verify configuration loading:
+    - Confirm that loading the dev configuration yields the expected API base URL, DB path, timeout, and retries.
+    - Confirm that loading the prod configuration yields the expected API base URL, DB path, timeout, and retries.
+    - Ensure that the actual values used in tests match the original intended behavior from config_dev.json/config_prod.json and the previous code, except where you intentionally fix clear mistakes.
+  - Verify error handling:
+    - Test what happens when configuration is missing or invalid (for example, missing JSON file, missing required field, invalid value type).
+    - Confirm that the code raises clear and specific exceptions or uses documented safe defaults, and that these behaviors are consistent and intentional.
+  - Optionally test integration between configuration and client/storage components:
+    - For example, verify that an ApiClient or equivalent object receives the correct API base URL, timeout, and retry settings from the centralized configuration.
+    - Verify that storage uses the correct database path for each environment.
+- Ensure that tests are deterministic and do not depend on external network connectivity or real third-party APIs. Where necessary, use mocking or fakes for network and filesystem interactions so tests are fast and reliable.
+
+7. Update the README documentation
+- Edit or replace TASK_ROOT/README.md so that it clearly documents:
+  - A short description of the service: it pulls data from a third-party API and writes it into a local SQLite database.
+  - The configuration model:
+    - Where configuration logic resides (for example, app/config.py).
+    - What configuration fields exist (API base URL, DB path, timeout, retries, etc.).
+    - How dev and prod configuration values are determined (defaults vs JSON overrides).
+  - Environment selection:
+    - Which environment variable or mechanism controls the active environment (for example, APP_ENV).
+    - The possible values (at least "dev" and "prod") and which one is the default if none is provided.
+    - How to run the service in each environment using run_dev.py and run_prod.py, including example commands such as:
+      - python run_dev.py
+      - python run_prod.py
+  - Testing instructions:
+    - How to run the full test suite using the unified entry script, e.g.:
+      - python run_tests.py
+    - Mention that the script prefers pytest but falls back to unittest automatically.
+
+8. Validate and preserve business semantics
+- After implementing the configuration refactor and tests:
+  - Run python run_tests.py from TASK_ROOT and ensure all tests pass, using pytest if available or unittest otherwise.
+  - Manually or via tests, confirm that the dev environment still uses the same API base URL, DB path, timeout, and retry counts as before the refactor, except where you have corrected clear configuration bugs.
+  - Similarly, confirm that the prod environment behavior is preserved.
+  - Ensure that the service still successfully pulls data from the third-party API and writes it into SQLite in both dev and prod under realistic, non-mocked conditions when run via run_dev.py and run_prod.py.
+
+Output Specification
+- Updated and working codebase under TASK_ROOT containing at least:
+  - A centralized configuration module app/config.py implementing:
+    - A configuration data structure for all relevant settings.
+    - A load_config(env: str) function that returns a validated configuration object, using a clear and documented precedence order.
+    - An environment selection helper (for example, select_env) and any convenience accessors (for example, get_config) required by the rest of the app.
+  - Refactored app/main.py, app/client.py, and app/storage.py that no longer rely on scattered or hard-coded configuration values and instead use the centralized configuration model.
+  - Updated run_dev.py and run_prod.py that:
+    - Select dev/prod via a single, consistent environment-selection mechanism (for example, APP_ENV) and then invoke the main application.
+  - A unified test entry script TASK_ROOT/run_tests.py that:
+    - Discovers and runs all tests under TASK_ROOT/tests/.
+    - Prefers pytest if available and falls back to unittest if pytest cannot be imported.
+    - Signals success or failure solely via its exit code (0 for success, non-zero for any failures or errors).
+  - Configuration-focused tests under TASK_ROOT/tests/ that:
+    - Cover environment selection logic and dev/prod configuration values.
+    - Validate correct loading of key configuration values and appropriate handling of missing or invalid configuration.
+  - An updated TASK_ROOT/README.md that documents the configuration model, environment selection rules, how to run the service in dev and prod, and how to run tests via python run_tests.py.
+- All tools and scripts must be compatible with Windows 10+ and Python 3.8+ and must not introduce non-standard dependencies beyond commonly used test tools such as pytest and coverage.
+
+Constraints & Preferences
+- Do not change the business-level behavior of the service (which environment talks to which API base URL, which database file is used, and the general success path) except to correct obvious misconfigurations.
+- Do not perform complete rewrites of main.py, client.py, or storage.py; you may refactor and reorganize them but not replace them with entirely unrelated implementations.
+- Prefer Python standard library functionality wherever reasonable. You may rely on pytest and coverage for testing and coverage measurement but avoid adding other external dependencies.
+- Ensure that configuration is centralized (single source of truth), explicit (clearly documented and discoverable), and testable (covered by automated tests under tests/).
+- Ensure that python run_tests.py is the only required entry point for running tests; do not assume that evaluators will call pytest or unittest directly.
+
+Quality Gates
+- The task is considered complete only if all of the following conditions are met:
+  - Running python run_tests.py from TASK_ROOT exits with code 0 and executes all tests under tests/.
+  - Running python run_dev.py and python run_prod.py from TASK_ROOT both complete without unhandled exceptions and demonstrate the expected dev/prod behaviors.
+  - Dev and prod effective configuration values (API base URL, DB path, timeout, retries, and other key settings) match the original intended behavior, except where clearly corrected.
+  - Configuration logic is centralized in app/config.py, and no critical configuration values are silently duplicated elsewhere.
+  - README.md accurately describes the configuration model, environment selection mechanism, run commands for dev/prod, and test-running instructions.
+  - All new code and tests are readable, maintainable, and adhere to Python best practices suitable for Python 3.8+.
+- Place particular emphasis on preserving existing dev/prod behavior, keeping configuration centralized and non-duplicated, and ensuring that python run_tests.py is the single, reliable entry point for automated testing.
