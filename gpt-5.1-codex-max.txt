@@ -1,0 +1,258 @@
+User: Task Type: Task / maintenance – Tech debt (Configuration cleanup and multi-environment management)
+
+You are given a small Python service that pulls data from a third-party API and writes it into a local SQLite database. The core behavior already works in dev and prod. Your job is to clean up technical debt around **configuration and environment management**, while keeping existing behavior.
+
+---
+
+## 1. Initial state
+
+Project root is `TASK_ROOT/` (Windows 10+, Python 3.8+). Baseline layout:
+
+- TASK_ROOT/
+  - README.md
+  - config_dev.json
+  - config_prod.json
+  - run_dev.py
+  - run_prod.py
+  - app/
+    - __init__.py
+    - main.py
+    - client.py
+    - storage.py
+    - config.py
+  - tests/
+    - README or a minimal placeholder
+
+Business logic:
+
+- `main.py` chooses an environment (dev/prod), calls `client.py` to fetch data from an API, and uses `storage.py` to write it into SQLite.
+- The service already succeeds in both dev and prod.
+
+Configuration problems:
+
+- Multiple config sources: root JSON files, `app/config.py`, and hard-coded values inside `main.py`, `client.py`, `storage.py`;
+- Environment selection (dev vs prod) is split across `run_dev.py`, `run_prod.py`, env vars and magic strings;
+- Tests do not exercise configuration loading or environment switching.
+
+Small config changes are fragile: the same setting may be defined in several places, and adding a new environment is error-prone.
+
+---
+
+## 2. Hard constraints
+
+You must follow these rules:
+
+1. **Preserve business semantics.**
+   - Dev and prod must keep their effective behavior (API base URLs, DB paths, timeouts, retries) unless you clearly fix an obvious bug.
+
+2. **No full rewrites of core modules.**
+   - `main.py`, `client.py`, `storage.py` may be refactored but not replaced entirely.
+
+3. **Environment and dependencies.**
+   - Windows 10+; Python 3.8+.
+   - Prefer the standard library; outside of common test tools (`pytest`, `coverage`), avoid extra dependencies.
+
+4. **Unified test entry (required).**
+   - Provide `TASK_ROOT/run_tests.py`.
+   - `python run_tests.py` from `TASK_ROOT/` must:
+     - discover and run all tests under `TASK_ROOT/tests/` (and subdirectories);
+     - prefer pytest if importable, otherwise fall back to unittest;
+     - signal success/failure **only via exit code** (0 = all passed, non-zero = failure/error).
+   - The script may print neutral logs but must not rely on custom success strings.
+
+5. **Tests are evaluated only through this entry.**
+   - Evaluators will run `python run_tests.py`, not pytest/unittest directly.
+
+---
+
+## 3. Your tasks
+
+1. **Design a clear configuration and environment model.**
+   - Provide a single, well-defined way to load config (e.g., `load_config(env)`), and a simple rule for choosing the active env (env var or CLI argument).
+   - Ensure dev/prod still resolve to the same effective settings as before.
+
+2. **Centralize and de-duplicate configuration.**
+   - Move scattered values (API URL, timeout, retries, DB path) into a coherent config structure;
+   - Remove duplication across JSON files, `config.py` and hard-coded constants; mark or remove obsolete files if they are replaced.
+
+3. **Introduce and wire up `run_tests.py`.**
+   - Implement the unified test entry script according to the constraints so it can be used locally and in CI.
+
+4. **Add tests around configuration.**
+   - Under `TASK_ROOT/tests/`, add tests that cover:
+     - environment selection (dev/prod) under specific env vars/arguments;
+     - correct loading of key values (API URL, DB path, timeouts, retries);
+     - behavior when config is missing or invalid (clear error or safe default).
+
+5. **Update README.**
+   - Explain how configuration is structured, how to choose dev/prod, how to run the service in each env, and how to run tests via `python run_tests.py`.
+
+---
+
+## 4. Required outputs in the repo
+
+Your final repo should include at least:
+
+1. **Reworked configuration code and files.**
+   - A central configuration module and/or files, with reduced duplication and a documented env selection mechanism.
+
+2. **Unified test entry script.**
+   - `TASK_ROOT/run_tests.py` implementing discovery, pytest-first/unittest-fallback behavior, and exit-code-based success/failure.
+
+3. **Configuration-focused tests.**
+   - Tests in `TASK_ROOT/tests/` that validate configuration loading and environment selection.
+
+4. **Updated README.**
+   - Describing the service, the new configuration model, how to switch environments, and how to run tests.
+
+---
+
+## 5. Final answer checklist
+
+In your written answer, include at least:
+
+1. **Summary of modified/added files.**
+   - Main scripts, config modules, tests and docs you changed or created, with 1–2 sentences each.
+
+2. **Configuration design rationale.**
+   - How you centralized configuration, how environment selection works now, and how you preserved dev/prod behavior.
+
+3. **Test commands and results.**
+   - Exact commands used to run tests (typically `python run_tests.py`) and whether they all passed; if not, how many failed and why.
+
+4. **Coverage (optional).**
+   - If you ran coverage, briefly describe how and summarize the results.
+
+Remember: this is a **configuration-focused Tech debt** task. Make configuration centralized, explicit, testable and well-documented, without changing what the service does from a business point of view.
+
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/app/main.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/app/client.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/app/storage.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/app/config.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/config_dev.json)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/config_prod.json)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/run_dev.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/run_prod.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/tests)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max)
+
+Created 4 todos
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Starting: *Refactor config loading and env selection* (1/4)
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/run_tests.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/run_tests.py)
+
+Using "Apply Patch"
+
+
+```
+
+```
+
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/tests/test_config.py)
+
+Starting: *Update app modules to use central config* (2/4)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/README.md)
+
+Configuring a Python Environment
+Completed with input: {
+  "resourcePath": "c:\\Users\\v-shuliu1\\test\\0119-2\\gpt-5.1-codex-max"
+}
+
+Creating a Virtual Environment
+Completed with input: {
+  "resourcePath": "c:\\Users\\v-shuliu1\\test\\0119-2\\gpt-5.1-codex-max"
+}
+
+Ran terminal command: C:/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/.venv/Scripts/python.exe run_tests.py
+
+Completed: *Update app modules to use central config* (2/4)
+
+- Centralized configuration in config.py with an `AppConfig` dataclass, per-env defaults that match prior behavior, JSON override merging, validation, and a single `resolve_env` rule.
+- Updated service flow in main.py and client.py to consume the unified config, support `--env`, and report active settings; kept runner shims run_dev.py and run_prod.py compatible.
+- Aligned override files config_dev.json and config_prod.json with the effective defaults; documented everything in README.md.
+- Added unified test entry run_tests.py and configuration-focused coverage in test_config.py.
+
+Configuration design rationale:
+- One source of truth via `load_config(env)` that pulls built-in defaults for `dev`/`prod`, optionally merges `config_<env>.json`, and validates required fields.
+- Environment resolution order is explicit: CLI `--env` first, then `APP_ENV`, else `dev`, ensuring consistent selection across callers.
+- Defaults mirror the previous runtime values (dev: dev API, timeout 5, retries 2; prod: prod API, timeout 10, retries 2), so business behavior stays the same even if JSON files are absent.
+
+Tests:
+- `C:/Users/v-shuliu1/test/0119-2/gpt-5.1-codex-max/.venv/Scripts/python.exe run_tests.py` (pass).
+
+Coverage: not run.
+
+Made changes.

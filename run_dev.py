@@ -1,8 +1,4 @@
-"""Development environment entry script (legacy version).
-
-This script simply sets an environment variable and then calls ``app.main.main``.
-Part of the environment selection logic is still scattered inside the application code.
-"""
+"""Development environment entry script."""
 
 import os
 

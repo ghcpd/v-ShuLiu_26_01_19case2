@@ -1,4 +1,4 @@
-"""Production environment entry script (legacy version)."""
+"""Production environment entry script."""
 
 import os
 
