@@ -1,0 +1,7 @@
+{
+  "env": "dev",
+  "api_base_url": "https://dev-api.example.com/v1",
+  "db_path": "dev_data.sqlite3",
+  "timeout_seconds": 3,
+  "max_retries": 1
+}

@@ -1,0 +1,7 @@
+{
+  "env": "prod",
+  "api_base_url": "https://api.example.com/v1",
+  "db_path": "prod_data.sqlite3",
+  "timeout_seconds": 10,
+  "max_retries": 3
+}
