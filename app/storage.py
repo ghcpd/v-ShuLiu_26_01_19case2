@@ -1,8 +1,9 @@
-"""SQLite storage layer (example).
+"""SQLite storage layer.
 
-To avoid creating real files in the evaluation environment this uses
-an in-memory database by default, but it still keeps a ``db_path``
-parameter to demonstrate the existence of a configuration option.
+This module provides functions for storing and retrieving data from
+a SQLite database. For simplicity in testing, an in-memory database
+is used regardless of the provided path, but the interface supports
+configurable paths for future use.
 """
 
 import sqlite3
@@ -11,7 +12,16 @@ from typing import Iterable, Mapping
 
 
 @contextmanager
-def open_connection(db_path: str):  # db_path is currently passed from main
+def open_connection(db_path: str = ":memory:"):
+    """Open a database connection.
+    
+    Args:
+        db_path: Path to the database file. Currently uses in-memory
+                 for simplicity, but keeps the parameter for API consistency.
+    
+    Yields:
+        sqlite3.Connection: Database connection.
+    """
     # For simplicity we always use an in-memory database regardless of
     # the provided db_path, but we keep the parameter and function
     # shape so it can be refactored later to a configurable path.
