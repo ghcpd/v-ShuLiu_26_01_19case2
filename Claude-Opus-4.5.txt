@@ -1,0 +1,307 @@
+User: Task Type: Task / maintenance – Tech debt (Configuration cleanup and multi-environment management)
+
+You are given a small Python service that pulls data from a third-party API and writes it into a local SQLite database. The core behavior already works in dev and prod. Your job is to clean up technical debt around **configuration and environment management**, while keeping existing behavior.
+
+---
+
+## 1. Initial state
+
+Project root is `TASK_ROOT/` (Windows 10+, Python 3.8+). Baseline layout:
+
+- TASK_ROOT/
+  - README.md
+  - config_dev.json
+  - config_prod.json
+  - run_dev.py
+  - run_prod.py
+  - app/
+    - __init__.py
+    - main.py
+    - client.py
+    - storage.py
+    - config.py
+  - tests/
+    - README or a minimal placeholder
+
+Business logic:
+
+- `main.py` chooses an environment (dev/prod), calls `client.py` to fetch data from an API, and uses `storage.py` to write it into SQLite.
+- The service already succeeds in both dev and prod.
+
+Configuration problems:
+
+- Multiple config sources: root JSON files, `app/config.py`, and hard-coded values inside `main.py`, `client.py`, `storage.py`;
+- Environment selection (dev vs prod) is split across `run_dev.py`, `run_prod.py`, env vars and magic strings;
+- Tests do not exercise configuration loading or environment switching.
+
+Small config changes are fragile: the same setting may be defined in several places, and adding a new environment is error-prone.
+
+---
+
+## 2. Hard constraints
+
+You must follow these rules:
+
+1. **Preserve business semantics.**
+   - Dev and prod must keep their effective behavior (API base URLs, DB paths, timeouts, retries) unless you clearly fix an obvious bug.
+
+2. **No full rewrites of core modules.**
+   - `main.py`, `client.py`, `storage.py` may be refactored but not replaced entirely.
+
+3. **Environment and dependencies.**
+   - Windows 10+; Python 3.8+.
+   - Prefer the standard library; outside of common test tools (`pytest`, `coverage`), avoid extra dependencies.
+
+4. **Unified test entry (required).**
+   - Provide `TASK_ROOT/run_tests.py`.
+   - `python run_tests.py` from `TASK_ROOT/` must:
+     - discover and run all tests under `TASK_ROOT/tests/` (and subdirectories);
+     - prefer pytest if importable, otherwise fall back to unittest;
+     - signal success/failure **only via exit code** (0 = all passed, non-zero = failure/error).
+   - The script may print neutral logs but must not rely on custom success strings.
+
+5. **Tests are evaluated only through this entry.**
+   - Evaluators will run `python run_tests.py`, not pytest/unittest directly.
+
+---
+
+## 3. Your tasks
+
+1. **Design a clear configuration and environment model.**
+   - Provide a single, well-defined way to load config (e.g., `load_config(env)`), and a simple rule for choosing the active env (env var or CLI argument).
+   - Ensure dev/prod still resolve to the same effective settings as before.
+
+2. **Centralize and de-duplicate configuration.**
+   - Move scattered values (API URL, timeout, retries, DB path) into a coherent config structure;
+   - Remove duplication across JSON files, `config.py` and hard-coded constants; mark or remove obsolete files if they are replaced.
+
+3. **Introduce and wire up `run_tests.py`.**
+   - Implement the unified test entry script according to the constraints so it can be used locally and in CI.
+
+4. **Add tests around configuration.**
+   - Under `TASK_ROOT/tests/`, add tests that cover:
+     - environment selection (dev/prod) under specific env vars/arguments;
+     - correct loading of key values (API URL, DB path, timeouts, retries);
+     - behavior when config is missing or invalid (clear error or safe default).
+
+5. **Update README.**
+   - Explain how configuration is structured, how to choose dev/prod, how to run the service in each env, and how to run tests via `python run_tests.py`.
+
+---
+
+## 4. Required outputs in the repo
+
+Your final repo should include at least:
+
+1. **Reworked configuration code and files.**
+   - A central configuration module and/or files, with reduced duplication and a documented env selection mechanism.
+
+2. **Unified test entry script.**
+   - `TASK_ROOT/run_tests.py` implementing discovery, pytest-first/unittest-fallback behavior, and exit-code-based success/failure.
+
+3. **Configuration-focused tests.**
+   - Tests in `TASK_ROOT/tests/` that validate configuration loading and environment selection.
+
+4. **Updated README.**
+   - Describing the service, the new configuration model, how to switch environments, and how to run tests.
+
+---
+
+## 5. Final answer checklist
+
+In your written answer, include at least:
+
+1. **Summary of modified/added files.**
+   - Main scripts, config modules, tests and docs you changed or created, with 1–2 sentences each.
+
+2. **Configuration design rationale.**
+   - How you centralized configuration, how environment selection works now, and how you preserved dev/prod behavior.
+
+3. **Test commands and results.**
+   - Exact commands used to run tests (typically `python run_tests.py`) and whether they all passed; if not, how many failed and why.
+
+4. **Coverage (optional).**
+   - If you ran coverage, briefly describe how and summarize the results.
+
+Remember: this is a **configuration-focused Tech debt** task. Make configuration centralized, explicit, testable and well-documented, without changing what the service does from a business point of view.
+
+
+GitHub Copilot: Created 9 todos
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/config_dev.json)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/config_prod.json)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/run_dev.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/run_prod.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/app/__init__.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/app/main.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/app/client.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/app/storage.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/app/config.py)
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/tests)
+
+Starting: *Design centralized config model* (2/9)
+
+Now I understand the configuration problems:
+
+1. **config_dev.json / config_prod.json**: Contains env-specific settings
+2. **config.py**: Has defaults that may conflict with JSON files
+3. **main.py**: Has `_load_json_config()` and hard-coded env overrides
+4. **client.py**: Hard-codes URLs and timeouts based on env
+5. **run_dev.py / run_prod.py**: Set env var and call main
+
+Let me now create a centralized configuration system and implement all the required changes: 
+
+Starting: *Refactor app/config.py* (3/9)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Starting: *Update main.py, client.py, storage.py* (4/9)
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Using "Replace String in File"
+
+Read [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/app/client.py)
+
+Using "Replace String in File"
+
+
+```
+
+```
+Now let me update storage.py to add optional config usage and update the run scripts: 
+
+Using "Replace String in File"
+
+
+```
+
+```
+
+
+Starting: *Simplify run_dev.py and run_prod.py* (5/9)
+
+Using "Multi-Replace String in Files"
+
+
+```
+
+```
+
+```
+
+```
+
+
+Starting: *Create run_tests.py* (6/9)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/run_tests.py)
+
+Starting: *Add configuration tests* (7/9)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/tests/test_config.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/tests/test_client.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/tests/test_storage.py)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/tests/__init__.py)
+
+Starting: *Update README.md* (8/9)
+
+Created [](file:///c%3A/Users/v-shuliu1/test/0119-2/Claude-Opus-4.5/README.md)
+
+Starting: *Run tests and verify* (9/9)
+
+Ran terminal command: python run_tests.py
+
+All 29 tests pass. Let me also verify the service runs correctly in both environments: 
+
+Ran terminal command: python run_dev.py
+
+Continue to iterate?
+[object Object]
+
+Made changes.
+
+User: @agent Continue: "Continue to iterate?"
+
+GitHub Copilot: Ran terminal command: python run_prod.py
+
+Completed: *Run tests and verify* (9/9)
+
+## Summary
+
+I've completed the configuration cleanup and multi-environment management task. Here's the summary:
+
+### 1. Summary of Modified/Added Files
+
+| File | Change |
+|------|--------|
+| config.py | **Completely rewritten** — Now the single source of truth for all configuration. Provides `AppConfig` dataclass, `load_config()`, `get_config()`, `get_env()`, and `reset_config()` functions with validation and caching. |
+| main.py | **Refactored** — Removed `_load_json_config()` and all hard-coded env logic. Now uses `load_config()` from the centralized config module. |
+| client.py | **Refactored** — Removed hard-coded URLs and timeouts. Now uses `get_config()` to get all configuration values. |
+| storage.py | **Minor updates** — Improved docstrings; functionality unchanged. |
+| run_dev.py | **Simplified** — Updated documentation; now just sets `APP_ENV=dev` and calls main. |
+| run_prod.py | **Simplified** — Updated documentation; now just sets `APP_ENV=prod` and calls main. |
+| run_tests.py | **Created** — Unified test entry script that prefers pytest, falls back to unittest, and uses exit codes. |
+| test_config.py | **Created** — 22 tests covering env selection, config loading, validation, caching, and immutability. |
+| test_client.py | **Created** — 3 tests verifying client uses centralized config correctly. |
+| test_storage.py | **Created** — 4 tests for the storage layer. |
+| README.md | **Created** — Documentation for configuration, running the service, and running tests. |
+
+### 2. Configuration Design Rationale
+
+**Centralization:** All configuration is now in config.py. Environment-specific values are stored in the `_ENV_CONFIGS` dictionary with fallback defaults in `_DEFAULT_CONFIG`.
+
+**Environment Selection:** Uses the `APP_ENV` environment variable. If not set, defaults to `"dev"`. This single mechanism replaces the previous scattered logic.
+
+**Preserved Behavior:**
+- **Dev**: `api_base_url=https://dev-api.example.com/v1`, `db_path=dev_data.sqlite3`, `timeout=3`, `retries=1`
+- **Prod**: `api_base_url=https://api.example.com/v1`, `db_path=prod_data.sqlite3`, `timeout=10`, `retries=3`
+
+These values match the original effective behavior from the JSON files and hard-coded overrides.
+
+**Benefits:**
+- Single source of truth for all config values
+- `AppConfig` is an immutable dataclass with validation
+- Configuration is cached for performance, with `reset_config()` for testing
+- Legacy JSON files can now be safely removed
+
+### 3. Test Commands and Results
+
+```bash
+python run_tests.py
+```
+
+**Result: All 29 tests passed** in 0.44 seconds. Tests cover:
+- Environment selection (4 tests)
+- Dev config loading (2 tests)  
+- Prod config loading (2 tests)
+- Unknown environment fallback (1 test)
+- Configuration caching (4 tests)
+- Validation errors (8 tests)
+- Immutability (1 test)
+- Client configuration (3 tests)
+- Storage operations (4 tests)
